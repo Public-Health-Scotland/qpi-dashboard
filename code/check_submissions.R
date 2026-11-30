@@ -1,6 +1,6 @@
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # check_submissions.R
-# 
+# Should be obsolete as of November 2026, as we now use our own extracts instead of submissions. 
 # Checks for the data submissions by the three networks to make sure
 # all data is valid.
 # 
