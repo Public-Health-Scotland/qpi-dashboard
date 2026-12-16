@@ -62,7 +62,15 @@ new_data <- new_data |>
 				 	                          str_remove_all("(\\r)|(\\n)") |> #new line characters
 				 	                          str_remove_all(" $")) #spaces at end of string
 
-
+# Add in rows for missing health boards, zeroes
+new_data <- new_data |> 
+group_by(qpi) |> 
+bind_rows(
+  HB_geo_groups |>
+    select(e_case_hb_name, country) |>
+    anti_join(new_data, join_by( e_case_hb_name == location ))
+) |>
+  ungroup()
 
 # Handle NAs in numeric columns only - convert to zeroes
 new_data <- new_data |>
@@ -105,9 +113,9 @@ if (! str_detect(tolower(Jubilee_netwk), "jubilee|woscan")) {
 } 
 
 # Temporary code for rest of the UK England etc and non-NHS 
-new_data <-  new_data |>
-  filter_out(str_detect(tolower(location), "england")) |>
-  filter_out(str_detect(tolower(location), "non.*nhs")) 
+#new_data <-  new_data |>
+#  filter_out(str_detect(tolower(location), "england")) |>
+#  filter_out(str_detect(tolower(location), "non.*nhs")) 
 
 # Join to allocate rows to regional networks
 new_data <-  new_data |>
@@ -123,7 +131,6 @@ new_data <- new_data |>
                                    to = HB_geo_groups$qpi_dashboard_hb_abbreviation)) 
 
 
-  
 
 #### Step 2: Create regional totals for new data's numerator, NR and denominator ----
 
