@@ -62,13 +62,19 @@ new_data <- new_data |>
 				 	                          str_remove_all("(\\r)|(\\n)") |> #new line characters
 				 	                          str_remove_all(" $")) #spaces at end of string
 
-# Add in rows for missing health boards, zeroes
+
+# Check rows for missing health boards
+tabyl(new_data$location) 
+# Only if the missing health boards are ALL ones we can assume to be zero, 
+# (having carried out any necessary corrections to health board names for example)
+# run the code below to add in rows for missing health boards, NAs ie equivalent to zeroes. 
 new_data <- new_data |> 
 group_by(qpi) |> 
 bind_rows(
   HB_geo_groups |>
     select(e_case_hb_name, country) |>
-    anti_join(new_data, join_by( e_case_hb_name == location ))
+    rename(location = e_case_hb_name) |>
+    anti_join(new_data, by = "location")
 ) |>
   ungroup()
 
