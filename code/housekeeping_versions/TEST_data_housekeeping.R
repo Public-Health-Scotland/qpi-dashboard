@@ -62,11 +62,14 @@ extract_path <- here(data_folder, "BOXI_extracts") # path to input files
 # "2024_25_Rectangular_QPI_Colorectal_HOSPSURG_v4.xlsx",
 # "2024-25 Rectangular_QPI_Colorectal_LiverDiagDate.xlsx")
 
-extracts_filenames <- c("for_troubleshooting_OK_checked_22_23_Ovarian_HOSPSURG.xlsx", # ovarian OK file for testing
-                        "lymphoma_try_to_find_data_2022_2023_perf_manually_created.xlsx", # problem file, modify to try to read in
-                        "lymphoma_wont_find_data_2022_2023_perf_manually_created_do_not_modify.xlsx", # problem file doesnt read in
-                        "Tested_OK_Rectangular_2022-2023_QPI_Ovarian_Diag_v4.xlsx") # ovarian OK file for testing
+extracts_filenames <- c("Ovarian_OK_2022-2023_QPI_Diag_v4.xlsx", # ovarian diag, OK file, for testing that import code works
+  "Ovarian_OK_2022_2023_HOSPSURG.xlsx", # ovarian HOSPSURG, OK file.
+  "lymphoma_OK_data_2022_2023_Wrong_tsg_manually_created.xlsx", 
+  "lymphoma_will_not_load_2022_2023_manually_created.xlsx", # problem file, says 'dashboard' twice
+  "Prostate_2024_2025_excelcarriage_return_QPI_titles_Rectangular_QPI.xlsx"
+) 
 
+                        
 # Folder containing lookup info on HBs by network
 regional_networks_folder <- here("/PHI_conf", "CancerGroup2", "Cancer_QPIs", 
                             "Data", "new_process", "regional_cancer_networks") 
@@ -89,15 +92,15 @@ tsg_sex <- case_when(
 # input files
 
 hb_hosp_in_fpath <- here(data_folder,
-                         "excels_for_tableau/initial_run/input/",
+                         "excels_for_tableau/input",
                          "HB_Hosp_QPI.xlsx")
 
-age_gender_in_fpath <- paste0(data_folder,
-                              "excels_for_tableau/initial_run/input/",
+age_gender_in_fpath <- here(data_folder,
+                              "excels_for_tableau/input",
                               "Background_Data_Age_Gender.xlsx")
 
-case_asc_in_fpath <- paste0(data_folder,
-                            "excels_for_tableau/initial_run/input/",
+case_asc_in_fpath <- here(data_folder,
+                            "excels_for_tableau/input",
                             "Background_Data_Case.xlsx")
 
 # lookup
