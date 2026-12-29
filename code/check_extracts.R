@@ -3,7 +3,6 @@
 # Clare Taylor, October 2026
 
 # Are all lookup QPIs in new_data for a particular year (& vice versa)? -------
-# Code in line 144 hb_hosp_qpi.R now redundant ("Identify rows where the QPI name in new_data was not matched with any in lookup"
 
 source("code/housekeeping.R")
 
