@@ -49,39 +49,36 @@ new_data <- import_extracts(data_folder, extracts_filenames)
 names(new_data)  #"qpi""cyear" "numerator""nr_for_numerator" "denominator"         
 sort(unique(new_data$qpi)) 
 
-# test 1 are all QPIs in lookup for a specific year in the new_data?
+# test 1 are all QPIs in the real lookup (for the relevant specific year) present in the new_data?
+abbrev_lookup <-lookup %>% filter(cyear %in% new_years) 
+anyDuplicated(abbrev_lookup$qpi_label_short) # Check for duplicate rows in the lookup
+sort(unique(abbrev_lookup$qpi))
 
-test_abbrev_lookup <-lookup %>% filter(cyear %in% new_years) 
-sort(unique(test_abbrev_lookup$qpi))
+# All the years
+names(lookup)  # cyear, qpi are lowercase 
+sort(unique(lookup$qpi)) 
 
-names(lookup)  # cyear, qpi are lowercase
-sort(unique(lookup$qpi))
-
-compare(sort(unique(test_abbrev_lookup$qpi)),
+# List any differences between the real lookup and the new data
+compare(sort(unique(abbrev_lookup$qpi)),
 				sort(unique(new_data$qpi))) # ✔ No differences
 
 #now try with the fake lookup, need abbreviate it too 
 
-test_false_lookup <-test_false_lookup %>% filter(cyear %in% new_years) #11 x 14
-sort(unique(test_false_lookup$qpi)) # note qpi 9 is absent, qpi 99 is added
+# test_false_lookup <-test_false_lookup %>% filter(cyear %in% new_years) #11 x 14
+# sort(unique(test_false_lookup$qpi)) # note qpi 9 is absent, qpi 99 is added
 
-compare(sort(unique(test_false_lookup$qpi)),
-				sort(unique(new_data$qpi)))  # result clearly shows difference in 2 qpis.
+# compare(sort(unique(test_false_lookup$qpi)),
+# 				sort(unique(new_data$qpi)))  # result clearly shows difference in 2 qpis.
 
-# check, need tidy 
+# More detailed check 
 
-test_a <- sort(unique(test_false_lookup$qpi))
-test_b <- sort(unique(new_data$qpi))
-test_a %in% test_b  # 1 false
-test_a[!test_a %in% test_b ]  # "QPI 99: test qpi not in boxi"
-test_b[!test_b %in% test_a ]  # "QPI 9: First-line Chemotherapy"
+real_lookup_qpis <- sort(abbrev_lookup$qpi)
+qpis_in_data <- sort(unique(new_data$qpi))
+real_lookup_qpis %in% qpis_in_data  # Should all be TRUE if data is good 
+# Run the line below to output any non-matching QPIs (ie should be any that were FALSE in the preceding statement. 
+real_lookup_qpis[!real_lookup_qpis %in% qpis_in_data ]  # Test dataset should say "QPI 99: test qpi not in boxi"
+qpis_in_data[!qpis_in_data %in% real_lookup_qpis ]  # Test dataset should produce this output - "QPI 9: First-line Chemotherapy"
 
-# Code below moved from hb_hosp_qpi.R sections 5.1 and 5.2 
-test_a[!test_a %in% test_b]  # in a(hosp) but not new_data: nrfordenominator" "nrforexclusion"   "perperformance"  
-# hence to do :add 2 & find out why perperformance not there (it was prior section 4)
-
-test_b[!test_b %in% test_a] # in new_data but not hbhosp "new.report.cf.previous.year" "per_performance"
-# hence remove 1st & rename 2nd
 
 # check
 test_new_data_names2 <- new_data |> names()
@@ -90,10 +87,10 @@ compare(test_new_data_names,test_new_data_names2)
 test_c <-str_to_lower(test_new_data_names2)  # 28
 
 # check
-test_c %in% test_b  # 3 false
+test_c %in% qpis_in_data  # 3 false
 test_c[c(23, 27:28)]  # as expected
 
-sum(!test_a[!test_c %in% test_a])  # 0 
+sum(!real_lookup_qpis[!test_c %in% real_lookup_qpis])  # 0 
 
 # investigate 
 compare(test_hbhosp_names, names(new_data), max_diffs = Inf)
