@@ -64,7 +64,7 @@ new_data <- new_data |>
 
 
 # Check rows for missing health boards
-tabyl(new_data$location) 
+tabyl(new_data$location) |> arrange(n) # display lowest frequencies first
 # Only if the missing health boards are ALL ones we can assume to be zero, 
 # (having carried out any necessary corrections to health board names for example)
 # run the code below to add in rows for missing health boards, NAs ie equivalent to zeroes. 
