@@ -63,6 +63,24 @@ new_data <- new_data |>
 				 	                          str_remove_all(" $")) #spaces at end of string
 
 
+# Check rows for missing health boards
+tabyl(new_data$location) |> arrange(n) # display lowest frequencies first
+
+# Only if the missing health boards are ALL ones we can assume to be zero, 
+# (having carried out any necessary corrections to health board names for example)
+# run the code below to add in rows for missing health boards, NAs ie equivalent to zeroes. 
+expected_hbs <- HB_geo_groups |> 
+  filter(include_in_scot_nhs_total) |>
+  filter(!str_detect(e_case_hb_name, "NATIONAL FACILITY")) |>
+  pull(e_case_hb_name)
+  
+new_data <- new_data |> 
+complete(
+  qpi,
+  location = expected_hbs, 
+  # Don't think we need to set cyear , as will be populated later...?
+  fill = list(n=0)
+) 
 
 # Handle NAs in numeric columns only - convert to zeroes
 new_data <- new_data |>
@@ -123,7 +141,6 @@ new_data <- new_data |>
                                    to = HB_geo_groups$qpi_dashboard_hb_abbreviation)) 
 
 
-  
 
 #### Step 2: Create regional totals for new data's numerator, NR and denominator ----
 
