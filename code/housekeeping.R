@@ -174,6 +174,6 @@ networks <- c("NCA", "SCAN", "WoSCAN")
 ### Creates a data frame, listing the boards belonging to each network, 
 ### for the present tsg. Column names are Location and Network. 
 ### Uses the regions lookup excel file. 
-board_names <- set_up_regions() |>
-  select(qpi_dashboard_hb_abbreviation, Network) |>
-  rename(Location = qpi_dashboard_hb_abbreviation)
+# board_names <- set_up_regions() |>
+#   select(qpi_dashboard_hb_abbreviation, Network) |>
+#   rename(Location = qpi_dashboard_hb_abbreviation)
