@@ -27,18 +27,18 @@ tsg <- "Ovarian"
 
 # For the BO input, important to specify JUST ONE Cyear at a time 
 # (eg "2023" or "2023/24")
-new_years <- c("2022/23")
+new_years <- c("2024/25")
 
 
 # new_years_vals is the Year X year number eg most cancers started QPI data 
 # collection in 2014 so Year 1 was 2014 or 2014/15. Colorectal Year 11 is 2023/24. 
-new_years_vals <- c(77)
+new_years_vals <- c(12)
 
 # Date of the start of the first new reporting year
-date_start <- dmy("31-12-1920")
+date_start <- dmy("31-10-2024")
 
 # measurability versions (one for each year, usually "5.x")
-meas_vers <- c("20.x")
+meas_vers <- c("5.2")
 
 # Workaround to avoid error - create hospital vectors. 
 # This is just backwards compatibility with the submission / templates approach.
@@ -51,7 +51,7 @@ wos_hosps <- c()
 # ie they're sub-folders of the data folder BOXI_extracts/ and lookup/. 
 data_folder <- here("/PHI_conf", "CancerGroup2", "Cancer_QPIs",
                     "Data", "new_process", 
-                    "testing", "TEST_updates", "TEST_tsg_2026") # ovarian test data
+                    "ovarian_2027") # ovarian 20245/25 data
 
 extract_path <- here(data_folder, "BOXI_extracts") # path to input files
 
@@ -60,13 +60,10 @@ extract_path <- here(data_folder, "BOXI_extracts") # path to input files
 # not just HOSPSURG and the main QPI eg QPI 12 of testis is separate. 
 # eg c("2024_25_Rectangular_QPI_Colorectal_v4_non-surgical.xlsx", 
 # "2024_25_Rectangular_QPI_Colorectal_HOSPSURG_v4.xlsx",
-# "2024-25 Rectangular_QPI_Colorectal_LiverDiagDate.xlsx")
+# "2024-25 Rectangular_QPI_Colorectal_LiverDiagDate.xlsx") 
 
-extracts_filenames <- c("Ovarian_OK_2022-2023_QPI_Diag_v4.xlsx", # ovarian diag, OK file, for testing that import code works
-  "Ovarian_OK_2022_2023_HOSPSURG.xlsx", # ovarian HOSPSURG, OK file.
-  "lymphoma_OK_data_2022_2023_Wrong_tsg_manually_created.xlsx", 
-  "lymphoma_will_not_load_2022_2023_manually_created.xlsx", # problem file, says 'dashboard' twice
-  "Prostate_2024_2025_excelcarriage_return_QPI_titles_Rectangular_QPI.xlsx"
+extracts_filenames <- c("oct2024_sep2025_Rectangular_QPI_Ovarian_-_v5.2_diag_QPIs.xlsx", # ovarian diag, real data 2024-25
+  "oct2024_sep2025Rectangular_QPI_Ovarian_HOSPSURG_v5.2.xlsx"
 ) 
 
                         
