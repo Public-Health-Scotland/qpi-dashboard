@@ -42,33 +42,27 @@ if (any(!str_equal(lookup$cancer, tsg))){
 }
 
 # Do the QPIs need to be split (due to a new report) ?
-glimpse(lookup) # variable of interest is New.report.cf.previous.year
+glimpse(lookup) # variable of interest is new_report formerly known as New.report.cf.previous.year
 
-any(lookup$New.report.cf.previous.year == TRUE)# TRUE for ovarian 2023/24
+any(lookup$new_report == TRUE)# TRUE for ovarian 2023/24
 
-if (any(lookup$New.report.cf.previous.year == TRUE)){
+if (any(lookup$new_report == TRUE)){
 lookup |>
-  filter(New.report.cf.previous.year %in% c(T, TRUE, "yes", "YES")) |>
-  count(qpi_label_short, New.report.cf.previous.year,cyear, qpi)
+  filter(new_report %in% c(T, TRUE, "yes", "YES")) |>
+  count(qpi_label_short, new_report, cyear, qpi)
 }
 
 
 # new data
 new_data <- import_extracts(data_folder, extracts_filenames) 
 
-
 #fix up common issues with names in new_data 
 new_data <- new_data |>
-	mutate(`QPI.(dashboard.name)` = `QPI.(dashboard.name)`|>
+	mutate(qpi = qpi|>
 				 	                          str_remove_all("(\\r)|(\\n)") |> #new line characters
 				 	                          str_remove_all(" $")) #spaces at end of string
 
 
-# Shorten the QPI name column header to just 'QPI'. 
-# The import functions already identified the first column 
-# by matching search_string "QPI.*dashboard name", so we assume the column index
-# is equal to 1, and do this step first, before any column re-ordering.  
-names(new_data)[1] <- "QPI"
 
 # Handle NAs in numeric columns only - convert to zeroes
 new_data <- new_data |>
@@ -117,14 +111,14 @@ if (! str_detect(tolower(Jubilee_netwk), "jubilee|woscan")) {
 
 # Join to allocate rows to regional networks
 new_data <-  new_data |>
-  mutate(Network = replace_values(
-    Location, 
+  mutate(network = replace_values(
+    location, 
     from = HB_geo_groups$e_case_hb_name, 
     to = HB_geo_groups$Network))
     
 # Swap in the health board abbreviations used in the SCRIS Tableau dashboard
 new_data <- new_data |>
-  mutate(Location = replace_values(Location, 
+  mutate(location = replace_values(location, 
                                    from = HB_geo_groups$e_case_hb_name, 
                                    to = HB_geo_groups$qpi_dashboard_hb_abbreviation)) 
 
@@ -136,15 +130,15 @@ new_data <- new_data |>
 regional_rows <- new_data |>
   # Sum of performance is invalid, so firstly drop this column if it exists
   select(-any_of("PerPerformance")) |> 
-  filter(!str_detect(tolower(Location), "scotland")) |>
-           group_by(QPI, Network) |>
+  filter(!str_detect(tolower(location), "scotland")) |>
+           group_by(qpi, network) |>
            summarise(
              across(
               where(is.numeric), 
               ~ sum(.x, na.rm = TRUE)
               ) |> 
            ungroup()) |>
-           mutate(Location = Network) 
+           mutate(location = network) 
 
 # Identify the HBs that should be summed to give Scotland total, 
 # such as not to include non-NHS and NHS rest of the UK ie England, Wales, NI. 
@@ -155,8 +149,8 @@ hbs_to_inc_in_scot_total <- HB_geo_groups |>
 
 ## Calculate the Scotland rows 
 scotland_rows_calcd <- new_data |>
-  filter(Location %in% hbs_to_inc_in_scot_total) |>
-  group_by(QPI) |>
+  filter(location %in% hbs_to_inc_in_scot_total) |>
+  group_by(qpi) |>
   summarise(
     across(
       where(is.numeric), 
@@ -164,8 +158,8 @@ scotland_rows_calcd <- new_data |>
     ) |> 
       ungroup()) |>
   mutate(
-   Location = "Scotland", 
-   Network = "Scotland"
+   location = "Scotland", 
+   network = "Scotland"
   )
   
 # Bind the regional rows and Scotland rows onto new_data (already contains HB data)
@@ -175,19 +169,19 @@ new_data <- new_data |>
 
 # Populate constant fields
 new_data <- new_data |>
-  mutate(  Cancer = tsg, 
-           Cyear = as.character(new_years[1]),
-           SurgDiag = "Not applicable",
-           Board_Hospital = "NHS Board",
-           HB_Comments = NA)
+  mutate(  cancer = tsg, 
+           cyear = as.character(new_years[1]),
+           surg_diag = "Not applicable",
+           board_hosp = "NHS Board",
+           hb_comments = NA)
 
 #### Step 3 : Join lookup to new data ----
 # Clean up trailing carriage returns before join to lookup!
 
 new_data <- new_data |> 
-  left_join(lookup, by = c("Cyear" = "cyear",
-                           "Cancer" = "cancer",
-                           "QPI" = "qpi"))
+  left_join(lookup, by = c("cyear" = "cyear",
+                           "cancer" = "cancer",
+                           "qpi" = "qpi"))
 
 # Identify rows where the QPI name in new_data was not matched with any in lookup. 
 # Sometimes happens because of a typo in the QPI name. 
@@ -209,20 +203,20 @@ if (nrow(rows_with_missing_values) > 0 ) {
 ## cyear_abr
 new_data <- new_data |>
   mutate(cyear_abr = case_when(
-    str_length(Cyear) == 4 ~ str_sub(Cyear, 1, 4),
-    str_length(Cyear) == 7 ~ str_sub(Cyear, 3, 7)
+    str_length(cyear) == 4 ~ str_sub(cyear, 1, 4),
+    str_length(cyear) == 7 ~ str_sub(cyear, 3, 7)
   ))
 
 # per_performance
 new_data <- new_data |> 
-  mutate(per_performance = (Numerator/Denominator)*100) |> 
+  mutate(per_performance = (numerator/denominator)*100) |> 
 	mutate(per_performance = round_half_up(per_performance, digits = 2)) |> 
   mutate(per_performance = if_else(is.na(per_performance), 0, per_performance))
 
 if (any(new_data$per_performance > 100)){ 
 	bad_performance <- new_data |>
-		select(QPI, Location, Network, 
-					 Numerator, NRforNumerator, Denominator, per_performance) |>
+		select(qpi, location, network, 
+					 numerator, nr_for_numerator, denominator, per_performance) |>
 		filter(per_performance > 100)
 	print(bad_performance)
 	stop("BAD DATA: Detected at least one performance value of over 100%, 
@@ -240,7 +234,7 @@ new_data <- new_data |>
 # year_lk (same as cyear, but in tableau we use them each differently, 
 # year_lk is a string in tableau cf cyear is a date field, both needed.)
 new_data <- new_data |> 
-  mutate(year_lk = Cyear)
+  mutate(year_lk = cyear)
 
 # direction_text
 new_data <- new_data |> 
@@ -254,12 +248,12 @@ new_data <- new_data |>
   mutate(rag_status = case_when(
     direction == "H" & (per_performance >= current_target) ~ "1",
     direction == "H" & per_performance > 0 & (per_performance < current_target) ~ "2",
-    direction == "H" & per_performance == 0  & Denominator <= 0 ~ "3",
-    direction == "H" & per_performance == 0 & Denominator > 0 ~ "2",
+    direction == "H" & per_performance == 0  & denominator <= 0 ~ "3",
+    direction == "H" & per_performance == 0 & denominator > 0 ~ "2",
     direction == "L" & per_performance > 0 & per_performance <= current_target ~ "1",
     direction == "L" & per_performance > current_target ~ "2",
-    direction == "L" & per_performance == 0 & Denominator <= 0 ~ "3",
-    direction == "L" & per_performance == 0 & Denominator > 0 ~ "1",
+    direction == "L" & per_performance == 0 & denominator <= 0 ~ "3",
+    direction == "L" & per_performance == 0 & denominator > 0 ~ "1",
     TRUE ~ "unknown"))
 
 # target_label
@@ -270,14 +264,13 @@ new_data <- new_data |>
   ))
 
 # Populate the two numeric columns we no longer use with zeroes,  
-# Not Recorded for denominator, and Not recorded for exclusion 
+# Not Recorded for denominator, and Not recorded for exclusion ie fake data. 
 # This is just for Tableau ie fake data. Columns in eCASE will have some non-zeroes.
 new_data <- new_data |>
-		mutate(NRforDenominator =0,
-				 NRforExclusion =0 )
+		mutate(nr_for_denominator = 0,
+					 nr_for_exclusion = 0 )
 
 #### Step 5 : Comparisons for Quality Assurance ----
-
 
 # check that 0 a reasonable value for new vars in new_data
 
@@ -286,47 +279,25 @@ head(hb_hosp_old |> count(NRforExclusion)) # 0 is 62k
 
 ## Step 5.1 remove unwanted variables, add new one and adjust name of another ----
 # from new_data:delete the additional variable & rename per_performance (check in main code where "_" came in) 
-# add 2 new variables fake data as value 0 
 
 new_data <-new_data |> select(-any_of("New.report.cf.previous.year")) 
- 
+new_data <-new_data |> select(-any_of("new_report")) 
+
 
 # Check NR4D, NR4E, now that regional and Scotland sub-totals are included.  
-new_data |> count(NRforDenominator,NRforExclusion ) |> slice_head()
-
-
-
-# 5.2 piecemeal reordering of new_data, make iterative -----
-# Needs an explanatory comment at least
-# Cannot find the test_hbhosp_names vector anywhere, 
-# when is it populated?! 
-# Commenting out the column re-ordering, since bind_rows does it for us.
-# new_data <- new_data |> select(test_hbhosp_names[1:10], everything())
-# 
-# new_data <- new_data |> select(
-# 	test_hbhosp_names[1:11],
-# 	PerPerformance, cyear_abr, year_lk, qpi_order:target_label,
-# 	everything()
-# )
-
-# new_data <- new_data |> select(
-# 	Board_Hospital:target_label,
-# 	direction, qpi_label_short, Network,
-# 	direction_text, rag_status, HB_Comments,
-# 	previous_target, qpi_subtitle
-# )
-
+new_data |> count(nr_for_denominator, nr_for_exclusion ) |> slice_head()
 
 
 #### Step 6 : Change names for tableau ----
 new_data <- new_data |> 
   rename(
-    # Board_Hospital = board_hosp,
-    # Cyear = cyear,
-    # SurgDiag = surg_diag,
-    # NRforDenominator = nr_denominator, # No longer ingested for SCRIS
-    # NRforExclusion = nr_exclusions, # No longer ingested for SCRIS
-    # NRforNumerator = nr_numerator,
+    QPI = qpi, 
+  	Board_Hospital = board_hosp,
+    Cyear = cyear,
+    SurgDiag = surg_diag,
+    NRforDenominator = nr_for_denominator, 
+    NRforExclusion = nr_for_exclusion, 
+    NRforNumerator = nr_for_numerator,
     PerPerformance = per_performance,
     Cyear_Abr = cyear_abr,
     Year_Lk = year_lk,
@@ -340,9 +311,11 @@ new_data <- new_data |>
     QPI_Label_Short = qpi_label_short,
     Direction_Text = direction_text,
     RAG_Status = rag_status,
-    #HB_Comments = Comments,
+    HB_Comments = hb_comments,
     Previous_Target = previous_target,
-    QPI_Subtitle = qpi_subtitle
+    QPI_Subtitle = qpi_subtitle, 
+    Location = location,
+    Network = network
   ) 
 
 #### Step 7 : Bind together to make full hb_hosp_qpi ----

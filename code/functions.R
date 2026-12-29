@@ -73,33 +73,27 @@ import_extracts <- function(data_folder, extracts_filenames) {
                                  skipEmptyCols = TRUE, 
                                  skipEmptyRows = TRUE,
                                  startRow = as.integer(hb_table_start_row)
-    ) #     |> # Separating out the step with the performance, to troubleshoot. 
-      hb_new_data <- hb_new_data |>
-      select (-contains("Performance")) |>
-        select (-contains("Target_Label")) |>
-        select(-contains("Cyear"))
+    ) |> clean_names() 
+    
+    # Remove columns that should not be imported, if present
+     hb_new_data <- hb_new_data |>
+      select (-contains("performance")) |>
+        select (-contains("target_label")) |>
+        select(-contains("cyear"))
     
     
     # Rename the column containing health board name 
     if (any(str_detect(tolower(hb_new_data[ ,2]), "glasgow"))) {
       # print("found Glasgow, phew.") # Just checking this is the health board column
-      names(hb_new_data)[2] <- "Location"
+      names(hb_new_data)[2] <- "location"
     }
-    # Add the health board rows to the (empty) new_data tibble  
-    new_data <- new_data |>
-      bind_rows(hb_new_data)  
+     
+     # Add the health board rows to the (empty) new_data tibble  
+     new_data <- new_data |>
+     	bind_rows(hb_new_data)  
   }
   
-  # Data cleaning steps moved here, instead of in hb_hosp script
-  
-  # Remove empty rows
-  new_data <-  new_data |>
-     filter_out(is.na(Location))
-  
-  # Set the Cyear value from housekeeping. 
-  # See above, drop any column containing Cyear 
-  new_data <- new_data |>
-    mutate(Cyear = as.character(new_years[1])) 
+   new_data <- clean_data(new_data)
   
   return(new_data)
   
@@ -124,8 +118,33 @@ find_table_start <- function(raw_worksheet){
 	}
 	
 	return(table_start_row)
-}
+} 
 
+  clean_data <- function(new_data) {
+    # Data cleaning steps moved here, instead of in hb_hosp script
+ 
+  	 	# Shorten the QPI name column header to just 'QPI'. 
+  	# The import functions already identified the first column 
+  	# by matching search_string "QPI.*dashboard name", so we assume the column index
+  	# is equal to 1, and do this step first, before any column re-ordering.  
+  	names(new_data)[1] <- "qpi"
+  	
+  	# Re-name 'Not Recorded for Numerator' to a readable, logical name
+  	new_data <- new_data |>
+  		rename(nr_for_numerator = n_rfor_numerator)
+  	
+    # Remove empty rows
+    new_data <-  new_data |>
+       filter_out(is.na(location))
+    
+    # Set the Cyear value from housekeeping. 
+    # See above, drop any column containing Cyear 
+    new_data <- new_data |>
+      mutate(cyear = as.character(new_years[1])) 
+    
+    return(new_data)
+  } 
+  
 # Should be called passing in the following arguments: 
 #  - new_years_vals, as defined in housekeeping, in to year_vals parameter
 #    (year_vals are usually integers stored as numerics representing the year 
@@ -169,9 +188,13 @@ import_lookup <- function(lookup_fpath) {
                     "SurgDiag"), as.character)) |> 
     mutate(across(c("qpi_order", "previous_target",
                     "current_target"), as.numeric)) |>
-  	suppressWarnings()
+  	suppressWarnings() 
   
-  lookup
+  # Rename the column "New report cf previous year" to new_report
+  lookup <- lookup |>
+  	rename_with(~ "new_report", matches("^New.report"))
+  
+  return(lookup)
   
 }
 
