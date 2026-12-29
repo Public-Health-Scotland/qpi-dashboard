@@ -119,9 +119,9 @@ if (! str_detect(tolower(Jubilee_netwk), "jubilee|woscan")) {
 } 
 
 # Temporary code for rest of the UK England etc and non-NHS 
-#new_data <-  new_data |>
-#  filter_out(str_detect(tolower(location), "england")) |>
-#  filter_out(str_detect(tolower(location), "non.*nhs")) 
+# new_data <-  new_data |>
+#   filter_out(str_detect(tolower(Location), "england")) |>
+#   filter_out(str_detect(tolower(Location), "non.*nhs")) 
 
 # Join to allocate rows to regional networks
 new_data <-  new_data |>
@@ -188,15 +188,6 @@ new_data <- new_data |>
            board_hosp = "NHS Board",
            hb_comments = NA)
 
-#### Step 2b: Build summary table for publications ----
-# scotland_rows <- new_data |> 
-#   filter(str_detect(tolower(Location), "scotland"))
-# 
-# scotland_minus_comments <- scotland_rows |>
-#   select(-any_of("HB_Comments")) 
-# write.xlsx(scotland_minus_comments, here("code", "for_summary_table", "Scotland_rows_no_comments.xlsx"))
-
-
 #### Step 3 : Join lookup to new data ----
 # Clean up trailing carriage returns before join to lookup!
 
@@ -231,8 +222,7 @@ new_data <- new_data |>
 
 # per_performance
 new_data <- new_data |> 
-  mutate(per_performance = (numerator/denominator)*100) |> 
-	mutate(per_performance = round_half_up(per_performance, digits = 2)) |> 
+  mutate(per_performance = (Numerator/Denominator)*100) |> 
   mutate(per_performance = if_else(is.na(per_performance), 0, per_performance))
 
 if (any(new_data$per_performance > 100)){ 
