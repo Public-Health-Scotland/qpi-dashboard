@@ -64,9 +64,13 @@ new_data <- new_data |>
 
 
 # Check rows for missing health boards
-tabyl(new_data$location) |> arrange(n) # display lowest frequencies first
+tabyl(new_data$location) |> arrange(n) # display lowest frequencies first 
+# Check how many rows of data for each QPI ie how many HBs 
+new_data |>
+  mutate(qpi = str_sub(qpi, 1, 11)) |> 
+  tabyl(qpi) 
 
-# Only if the missing health boards are ALL ones we can assume to be zero, 
+# Only if the missing health boards are ALL boards we can assume to be zero, 
 # (having carried out any necessary corrections to health board names for example)
 # run the code below to add in rows for missing health boards, NAs ie equivalent to zeroes. 
 expected_hbs <- HB_geo_groups |> 
