@@ -82,6 +82,33 @@ complete(
   fill = list(n=0)
 ) 
 
+# Find rows of non-Scottish NHS boards
+new_data |>
+  filter(str_detect(tolower(location), "england")) 
+new_data |>
+  filter(str_detect(tolower(location), "non.*nhs")) 
+
+# For those boards specified in the geo lookup, delete empty rows eg non-NHS
+new_data <- new_data |> 
+  left_join(
+    HB_geo_groups |> select(e_case_hb_name, delete_rows_if_all_zeroes), 
+    by = c("location" = "e_case_hb_name")
+  ) |>
+  filter_out(
+    delete_rows_if_all_zeroes == TRUE &
+      is.na(numerator) &
+      is.na(nr_for_numerator) &
+      is.na(denominator)
+  ) |>
+    filter_out(
+    delete_rows_if_all_zeroes == TRUE &
+      numerator == 0 &
+      nr_for_numerator == 0 &
+      denominator == 0
+  ) |>
+  select(-delete_rows_if_all_zeroes)
+  
+
 # Handle NAs in numeric columns only - convert to zeroes
 new_data <- new_data |>
   mutate(
@@ -91,7 +118,9 @@ new_data <- new_data |>
   )
          
 # If the network for Golden Jubilee is WoSCAN, then
-# add Golden Jubilee (aka national facility) figures to Glasgow, then combine rows.
+# add Golden Jubilee (aka national facility) figures to Glasgow, then combine rows. 
+new_data |>
+  filter(str_detect(tolower(location), "national facility")) 
 Jubilee_netwk <- HB_geo_groups |>
   filter(str_detect(e_case_hb_name, "NATIONAL FACILITY")) |>
   select(Network)      
@@ -105,27 +134,24 @@ if (! str_detect(tolower(Jubilee_netwk), "jubilee|woscan")) {
        national facility data. Expected string should contain either jubilee or 
        woscan, but instead found value of: ", Jubilee_netwk)
 }
-# Unnecessary
+# If Golden Jubilee is to be counted as its own network
+# then uncomment this code and add whatever processing to be done. 
 # if (str_detect(tolower(Jubilee_netwk), "jubilee")){
-#   # Treat Golden Jubilee as a separate region on its own. Do nothing in code.
+#   Treat Golden Jubilee as a separate region on its own. 
+#   Do nothing in code.
 # }  else 
   if (str_detect(tolower(Jubilee_netwk), "woscan")){
   new_data <- new_data |>
     mutate(
-      Location = if_else(str_detect(tolower(Location), "national facility"), 
+      location = if_else(str_detect(tolower(location), "national facility"), 
                          "NHS GREATER GLASGOW & CLYDE",
-                         Location) 
+                         location) 
     ) |>
     summarise(
       across(where(is.numeric), sum),
       .by = !where(is.numeric)
     )
 } 
-
-# Temporary code for rest of the UK England etc and non-NHS 
-# new_data <-  new_data |>
-#   filter_out(str_detect(tolower(Location), "england")) |>
-#   filter_out(str_detect(tolower(Location), "non.*nhs")) 
 
 # Join to allocate rows to regional networks
 new_data <-  new_data |>
