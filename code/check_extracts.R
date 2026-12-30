@@ -77,6 +77,9 @@ real_lookup_qpis %in% qpis_in_data  # Should all be TRUE if data is good
 real_lookup_qpis[!real_lookup_qpis %in% qpis_in_data ]  # Test dataset should say "QPI 99: test qpi not in boxi"
 qpis_in_data[!qpis_in_data %in% real_lookup_qpis ]  # Test dataset should produce this output - "QPI 9: First-line Chemotherapy"
 
+# Check numerators - numerator should never be greater than the denominator
+# ie cannot perform at over 100% performance.
+new_data |> filter(numerator > denominator ) 
 
 # check
 test_new_data_names2 <- new_data |> names()

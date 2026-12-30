@@ -53,8 +53,9 @@ lookup |>
 }
 
 
-# new data
+# Import the new data
 new_data <- import_extracts(data_folder, extracts_filenames) 
+new_data |> filter(numerator > denominator ) # Should find no rows if data is OK. 
 
 #fix up common issues with names in new_data 
 new_data <- new_data |>
@@ -82,7 +83,7 @@ new_data <- new_data |>
 complete(
   qpi,
   location = expected_hbs, 
-  # Don't think we need to set cyear , as will be populated later...?
+  # Don't need to set cyear , as will be populated later.
   fill = list(n=0)
 ) 
 
@@ -92,7 +93,7 @@ new_data |>
 new_data |>
   filter(str_detect(tolower(location), "non.*nhs")) 
 
-# For those boards specified in the geo lookup, delete empty rows eg non-NHS
+# For those certain boards specified in the geo lookup, delete rows containing no data eg non-NHS
 new_data <- new_data |> 
   left_join(
     HB_geo_groups |> select(e_case_hb_name, delete_rows_if_all_zeroes), 
