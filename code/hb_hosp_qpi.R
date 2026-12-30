@@ -53,8 +53,9 @@ lookup |>
 }
 
 
-# new data
+# Import the new data
 new_data <- import_extracts(data_folder, extracts_filenames) 
+new_data |> filter(numerator > denominator ) # Should find no rows if data is OK. 
 
 #fix up common issues with names in new_data 
 new_data <- new_data |>
@@ -64,9 +65,13 @@ new_data <- new_data |>
 
 
 # Check rows for missing health boards
-tabyl(new_data$location) |> arrange(n) # display lowest frequencies first
+tabyl(new_data$location) |> arrange(n) # display lowest frequencies first 
+# Check how many rows of data for each QPI ie how many HBs 
+new_data |>
+  mutate(qpi = str_sub(qpi, 1, 11)) |> 
+  tabyl(qpi) 
 
-# Only if the missing health boards are ALL ones we can assume to be zero, 
+# Only if the missing health boards are ALL boards we can assume to be zero, 
 # (having carried out any necessary corrections to health board names for example)
 # run the code below to add in rows for missing health boards, NAs ie equivalent to zeroes. 
 expected_hbs <- HB_geo_groups |> 
@@ -78,9 +83,36 @@ new_data <- new_data |>
 complete(
   qpi,
   location = expected_hbs, 
-  # Don't think we need to set cyear , as will be populated later...?
+  # Don't need to set cyear , as will be populated later.
   fill = list(n=0)
 ) 
+
+# Find rows of non-Scottish NHS boards
+new_data |>
+  filter(str_detect(tolower(location), "england")) 
+new_data |>
+  filter(str_detect(tolower(location), "non.*nhs")) 
+
+# For those certain boards specified in the geo lookup, delete rows containing no data eg non-NHS
+new_data <- new_data |> 
+  left_join(
+    HB_geo_groups |> select(e_case_hb_name, delete_rows_if_all_zeroes), 
+    by = c("location" = "e_case_hb_name")
+  ) |>
+  filter_out(
+    delete_rows_if_all_zeroes == TRUE &
+      is.na(numerator) &
+      is.na(nr_for_numerator) &
+      is.na(denominator)
+  ) |>
+    filter_out(
+    delete_rows_if_all_zeroes == TRUE &
+      numerator == 0 &
+      nr_for_numerator == 0 &
+      denominator == 0
+  ) |>
+  select(-delete_rows_if_all_zeroes)
+  
 
 # Handle NAs in numeric columns only - convert to zeroes
 new_data <- new_data |>
@@ -91,7 +123,9 @@ new_data <- new_data |>
   )
          
 # If the network for Golden Jubilee is WoSCAN, then
-# add Golden Jubilee (aka national facility) figures to Glasgow, then combine rows.
+# add Golden Jubilee (aka national facility) figures to Glasgow, then combine rows. 
+new_data |>
+  filter(str_detect(tolower(location), "national facility")) 
 Jubilee_netwk <- HB_geo_groups |>
   filter(str_detect(e_case_hb_name, "NATIONAL FACILITY")) |>
   select(Network)      
@@ -105,27 +139,24 @@ if (! str_detect(tolower(Jubilee_netwk), "jubilee|woscan")) {
        national facility data. Expected string should contain either jubilee or 
        woscan, but instead found value of: ", Jubilee_netwk)
 }
-# Unnecessary
+# If Golden Jubilee is to be counted as its own network
+# then uncomment this code and add whatever processing to be done. 
 # if (str_detect(tolower(Jubilee_netwk), "jubilee")){
-#   # Treat Golden Jubilee as a separate region on its own. Do nothing in code.
+#   Treat Golden Jubilee as a separate region on its own. 
+#   Do nothing in code.
 # }  else 
   if (str_detect(tolower(Jubilee_netwk), "woscan")){
   new_data <- new_data |>
     mutate(
-      Location = if_else(str_detect(tolower(Location), "national facility"), 
+      location = if_else(str_detect(tolower(location), "national facility"), 
                          "NHS GREATER GLASGOW & CLYDE",
-                         Location) 
+                         location) 
     ) |>
     summarise(
       across(where(is.numeric), sum),
       .by = !where(is.numeric)
     )
 } 
-
-# Temporary code for rest of the UK England etc and non-NHS 
-# new_data <-  new_data |>
-#   filter_out(str_detect(tolower(Location), "england")) |>
-#   filter_out(str_detect(tolower(Location), "non.*nhs")) 
 
 # Join to allocate rows to regional networks
 new_data <-  new_data |>
@@ -308,13 +339,17 @@ new_data |> count(nr_for_denominator, nr_for_exclusion ) |> slice_head()
 #### Step 6 : Change names for tableau ----
 new_data <- new_data |> 
   rename(
-    QPI = qpi, 
-  	Board_Hospital = board_hosp,
+    Board_Hospital = board_hosp,
     Cyear = cyear,
+    QPI = qpi, 
     SurgDiag = surg_diag,
+    Cancer = cancer, 
+    Location = location,
+    Denominator = denominator, 
     NRforDenominator = nr_for_denominator, 
     NRforExclusion = nr_for_exclusion, 
-    NRforNumerator = nr_for_numerator,
+    NRforNumerator = nr_for_numerator, 
+    Numerator = numerator, 
     PerPerformance = per_performance,
     Cyear_Abr = cyear_abr,
     Year_Lk = year_lk,
@@ -331,7 +366,6 @@ new_data <- new_data |>
     HB_Comments = hb_comments,
     Previous_Target = previous_target,
     QPI_Subtitle = qpi_subtitle, 
-    Location = location,
     Network = network
   ) 
 

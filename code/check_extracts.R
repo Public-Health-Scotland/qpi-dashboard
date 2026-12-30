@@ -3,7 +3,6 @@
 # Clare Taylor, October 2026
 
 # Are all lookup QPIs in new_data for a particular year (& vice versa)? -------
-# Code in line 144 hb_hosp_qpi.R now redundant ("Identify rows where the QPI name in new_data was not matched with any in lookup"
 
 source("code/housekeeping.R")
 
@@ -20,7 +19,6 @@ test_lookup_fpath <- here(test_data_folder,
 # get test lookup
 test_false_lookup <- import_lookup(test_lookup_fpath) |> 
 	select(-SurgDiag)  # edited original from hb_hosp_qpi.R has 35 to 44
-
 
 
 # Check there is always just one year's worth of data to be read in. 
@@ -51,7 +49,8 @@ sort(unique(new_data$qpi))
 
 # test 1 are all QPIs in the real lookup (for the relevant specific year) present in the new_data?
 abbrev_lookup <-lookup %>% filter(cyear %in% new_years) 
-anyDuplicated(abbrev_lookup$qpi_label_short) # Check for duplicate rows in the lookup
+# Check for duplicate rows in the lookup.
+anyDuplicated(abbrev_lookup$qpi_label_short)  # If data is good, should be zero duplicates found.
 sort(unique(abbrev_lookup$qpi))
 
 # All the years
@@ -71,14 +70,16 @@ compare(sort(unique(abbrev_lookup$qpi)),
 # 				sort(unique(new_data$qpi)))  # result clearly shows difference in 2 qpis.
 
 # More detailed check 
-
 real_lookup_qpis <- sort(abbrev_lookup$qpi)
 qpis_in_data <- sort(unique(new_data$qpi))
 real_lookup_qpis %in% qpis_in_data  # Should all be TRUE if data is good 
-# Run the line below to output any non-matching QPIs (ie should be any that were FALSE in the preceding statement. 
+# Run the line below to output any non-matching QPIs (ie should be any that were FALSE in the preceding statement). 
 real_lookup_qpis[!real_lookup_qpis %in% qpis_in_data ]  # Test dataset should say "QPI 99: test qpi not in boxi"
 qpis_in_data[!qpis_in_data %in% real_lookup_qpis ]  # Test dataset should produce this output - "QPI 9: First-line Chemotherapy"
 
+# Check numerators - numerator should never be greater than the denominator
+# ie cannot perform at over 100% performance.
+new_data |> filter(numerator > denominator ) 
 
 # check
 test_new_data_names2 <- new_data |> names()
