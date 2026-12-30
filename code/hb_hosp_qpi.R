@@ -338,13 +338,17 @@ new_data |> count(nr_for_denominator, nr_for_exclusion ) |> slice_head()
 #### Step 6 : Change names for tableau ----
 new_data <- new_data |> 
   rename(
-    QPI = qpi, 
-  	Board_Hospital = board_hosp,
+    Board_Hospital = board_hosp,
     Cyear = cyear,
+    QPI = qpi, 
     SurgDiag = surg_diag,
+    Cancer = cancer, 
+    Location = location,
+    Denominator = denominator, 
     NRforDenominator = nr_for_denominator, 
     NRforExclusion = nr_for_exclusion, 
-    NRforNumerator = nr_for_numerator,
+    NRforNumerator = nr_for_numerator, 
+    Numerator = numerator, 
     PerPerformance = per_performance,
     Cyear_Abr = cyear_abr,
     Year_Lk = year_lk,
@@ -361,7 +365,6 @@ new_data <- new_data |>
     HB_Comments = hb_comments,
     Previous_Target = previous_target,
     QPI_Subtitle = qpi_subtitle, 
-    Location = location,
     Network = network
   ) 
 
